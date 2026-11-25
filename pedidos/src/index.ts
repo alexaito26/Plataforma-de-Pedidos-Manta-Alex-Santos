@@ -1,4 +1,3 @@
-
 import express, { Request, Response } from "express";
 import { randomUUID } from "node:crypto";
 import { contarPrimos } from "./calculo.js";
@@ -6,6 +5,7 @@ import { Worker } from "node:worker_threads";
 import path from "node:path";
 import { medirLatencia, resumenMetricas } from "./metricas";
 import { contarPrimosEnPool, estadoPool } from "./pool";
+import { llamar, aHttp } from "./inventario-grpc.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const INVENTARIO_URL = process.env.INVENTARIO_URL ?? "http://localhost:3001";
@@ -102,6 +102,34 @@ app.post("/pedidos", async (req: Request, res: Response) => {
 
     const inicio = performance.now();
 
+    // Reserva de stock mediante gRPC
+    try {
+        await llamar<{
+            sku: string;
+            reservado: number;
+            restante: number;
+        }>("Reservar", {sku, cantidad});
+
+        const pedido: Pedido = {
+            id: randomUUID(),
+            sku,
+            cantidad,
+            creadoEn: new Date().toISOString()
+        };
+
+        pedidos.push(pedido);
+        res.status(201).json(pedido);
+
+    } catch (error) {
+        const duracionMs = Math.round(performance.now() - inicio);
+        const {status, cuerpo} = aHttp(error);
+
+        console.error("[pedidos] " + cuerpo.error + ": " + cuerpo.motivo);
+        res.status(status).json({...cuerpo, duracionMs});
+    }
+
+    // Antigua llamada mediante REST
+    /*
     try {
         const r = await fetch(
             `${INVENTARIO_URL}/stock/${encodeURIComponent(sku)}/reservar`,
@@ -161,6 +189,7 @@ app.post("/pedidos", async (req: Request, res: Response) => {
             duracionMs
         });
     }
+    */
 });
 
 // Leer y validar el parámetro n
@@ -255,16 +284,32 @@ app.get("/reporte/worker", async (req: Request, res: Response) => {
 app.get("/reporte/pool", async (req: Request, res: Response) => {
     const n = leerN(req);
     const inicio = performance.now();
+
     try {
         const primos = await contarPrimosEnPool(n);
-        res.status(200).json({ modo: "pool", n, primos, duracionMs: Math.round(performance.now() - inicio) });
+
+        res.status(200).json({
+            modo: "pool",
+            n,
+            primos,
+            duracionMs: Math.round(performance.now() - inicio)
+        });
+
     } catch (error) {
         const e = error as Error;
+
         if (e.name === "PoolLleno") {
-            res.set("Retry-After", "1").status(503).json({ error: e.message, pool: estadoPool() });
+            res.set("Retry-After", "1").status(503).json({
+                error: e.message,
+                pool: estadoPool()
+            });
         } else {
             console.error("Error en pool:", e.message);
-            res.status(500).json({ error: "Error al ejecutar el pool", motivo: e.message });
+
+            res.status(500).json({
+                error: "Error al ejecutar el pool",
+                motivo: e.message
+            });
         }
     }
 });
