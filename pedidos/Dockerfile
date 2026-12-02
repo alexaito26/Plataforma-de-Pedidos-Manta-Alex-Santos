@@ -15,11 +15,14 @@ FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
-# Copia package.json y package-lock.json también aquí
+# Copia package.json y package-lock.json
 COPY package*.json ./
 RUN npm ci --omit=dev
 
 COPY --from=build --chown=node:node /app/dist ./dist
+
+# Copia los contratos gRPC (.proto) necesarios en tiempo de ejecución
+COPY --chown=node:node proto ./proto
 
 USER node
 EXPOSE 3000

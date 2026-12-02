@@ -4,7 +4,7 @@ package inventario;
 
 service Inventario {
     rpc consultarStock (SolicitudStock) returns (Stock);
-    rpc Reservar (SolicitudReserva) returns (Reserva);
+    rpc reservar (SolicitudReserva) returns (Reserva);
 }
 
 message SolicitudStock {
@@ -19,6 +19,7 @@ message Stock {
 message SolicitudReserva {
     string sku = 1;
     int32 cantidad = 2;
+    string clave = 3;
 }
 
 message Reserva {

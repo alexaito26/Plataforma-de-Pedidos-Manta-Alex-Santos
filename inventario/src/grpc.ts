@@ -1,14 +1,16 @@
-//servidor grpc
-import path from "node:path"
-import * as grpc from "@grpc/grpc-js"
-import * as protoLoader from "@grpc/proto-loader"
+import path from "node:path";
+import * as grpc from "@grpc/grpc-js";
+import * as protoLoader from "@grpc/proto-loader";
 
 const GRPC_PORT = Number(process.env.GRPC_PORT ?? 50051);
 
-const definicion = protoLoader.loadSync(path.join(__dirname, "../proto/inventario.proto"), {
-    keepCase: true,
-    defaults: true,
-});
+const definicion = protoLoader.loadSync(
+    path.join(__dirname, "../proto/inventario.proto"),
+    {
+        keepCase: true,
+        defaults: true
+    }
+);
 
 const paquete = grpc.loadPackageDefinition(definicion) as any;
 
@@ -24,6 +26,7 @@ interface Stock {
 interface SolicitudReserva {
     sku: string;
     cantidad: number;
+    clave : string;
 }
 
 interface Reserva {
@@ -32,15 +35,23 @@ interface Reserva {
     restante: number;
 }
 
-const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const esperar = (ms: number) =>
+    new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function iniciarGrpc(stock: Map<string, number>, retardoMs: number) {
+//agregamos variable para emular demora de las pausas del docker 
+export const caos = {lentas : 0};
+const reservasHechas = new Map<string, Reserva>();
+export function iniciarGrpc(
+    stock: Map<string, number>,
+    retardoMs: number
+) {
 
     async function consultarStock(
         call: grpc.ServerUnaryCall<SolicitudStock, Stock>,
-        callback: grpc.sendUnaryData<Stock>,
+        callback: grpc.sendUnaryData<Stock>
     ) {
-        if (retardoMs > 0) await esperar(retardoMs);
+        //if (retardoMs > 0) await esperar(retardoMs);
+        
 
         const sku = call.request.sku;
         const disponible = stock.get(sku);
@@ -48,27 +59,49 @@ export function iniciarGrpc(stock: Map<string, number>, retardoMs: number) {
         if (disponible === undefined) {
             callback({
                 code: grpc.status.NOT_FOUND,
-                details: "sku no encontrado " + sku
+                details: "SKU no encontrado: " + sku
             });
             return;
         }
 
-        callback(null, {sku, disponible});
+        callback(null, { sku, disponible });
     }
 
-    // Nueva operación para reservar stock
     async function reservar(
         call: grpc.ServerUnaryCall<SolicitudReserva, Reserva>,
-        callback: grpc.sendUnaryData<Reserva>,
+        callback: grpc.sendUnaryData<Reserva>
     ) {
-        if (retardoMs > 0) await esperar(retardoMs);
+        //if (retardoMs > 0) await esperar(retardoMs);
+        let demora = retardoMs;
+        if(caos.lentas > 0){
+            caos.lentas --;
+            demora = 3000;
+            console.log("[Caos] esta reserva tarda 3s");
+        }
+        if (demora > 0) await esperar(demora);
 
-        const {sku, cantidad} = call.request;
+        //validamos si la clave ya ha sido registrada
+        //const { sku, cantidad } = call.request;
+        const {sku, cantidad, clave} = call.request;
+        const previa = reservasHechas.get(clave);
+        if (previa){
+            if (previa.sku !== sku || previa.reservado !== cantidad) {
+                callback({
+                    code: grpc.status.INVALID_ARGUMENT,
+                    details: "La clave ya se usó con otro SKU o cantidad"
+                });
+                return;
+            }
+            console.log("clave repetida " + clave + ": se devulve la reserva original");
+            callback(null, previa);
+            return;
+        }
+        
 
         if (!Number.isInteger(cantidad) || cantidad <= 0) {
             callback({
                 code: grpc.status.INVALID_ARGUMENT,
-                details: "Cantidad inválida"
+                details: "La cantidad debe ser un entero mayor que 0"
             });
             return;
         }
@@ -78,7 +111,7 @@ export function iniciarGrpc(stock: Map<string, number>, retardoMs: number) {
         if (disponible === undefined) {
             callback({
                 code: grpc.status.NOT_FOUND,
-                details: "sku no encontrado " + sku
+                details: "SKU no encontrado: " + sku
             });
             return;
         }
@@ -86,7 +119,7 @@ export function iniciarGrpc(stock: Map<string, number>, retardoMs: number) {
         if (disponible < cantidad) {
             callback({
                 code: grpc.status.FAILED_PRECONDITION,
-                details: "Stock insuficiente. Disponible: " + disponible
+                details: `Stock insuficiente para ${sku}. Disponible: ${disponible}`
             });
             return;
         }
@@ -94,23 +127,43 @@ export function iniciarGrpc(stock: Map<string, number>, retardoMs: number) {
         const restante = disponible - cantidad;
 
         stock.set(sku, restante);
+        const reserva = {sku, reservado: cantidad, restante: disponible - cantidad};
+        if (clave) reservasHechas.set(clave, reserva);
+        console.log("reservadas" + cantidad + " de " + sku + " quedan " + reserva.restante + "clave: " + clave);
+        callback(null, reserva);
 
+        /*
         callback(null, {
             sku,
             reservado: cantidad,
             restante
         });
+        */
     }
 
     const servidor = new grpc.Server();
 
-    servidor.addService(paquete.inventario.Inventario.service, {
-        consultarStock: consultarStock,
-        reservar: reservar
-    });
+    servidor.addService(
+        paquete.inventario.Inventario.service,
+        {
+            consultarStock,
+            reservar
+        }
+    );
 
-    servidor.bindAsync(`0.0.0.0:${GRPC_PORT}`, grpc.ServerCredentials.createInsecure(), (err) => {
-        if (err) throw err;
-        console.log("GRPC de Inventario escuchando en el puerto " + GRPC_PORT);
-    });
+    servidor.bindAsync(
+        `0.0.0.0:${GRPC_PORT}`,
+        grpc.ServerCredentials.createInsecure(),
+        (err) => {
+            if (err) {
+                console.error("Error al iniciar gRPC:", err);
+                return;
+            }
+
+            console.log(
+                "gRPC de Inventario escuchando en el puerto " +
+                GRPC_PORT
+            );
+        }
+    );
 }

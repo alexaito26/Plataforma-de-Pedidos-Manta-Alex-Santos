@@ -1,0 +1,152 @@
+{
+  "info": {
+    "name": "Plataforma Pedidos Manta",
+    "description": "Colección para probar los servicios `pedidos` (3000) e `inventario` (3001) corriendo con `docker compose up -d --build`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "pedidos", "value": "http://localhost:3000", "type": "string" },
+    { "key": "inventario", "value": "http://localhost:3001", "type": "string" },
+    { "key": "sku", "value": "MOUSE-USB", "type": "string" },
+    { "key": "n", "value": "100000", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "pedidos",
+      "description": "Servicio de pedidos (puerto 3000)",
+      "item": [
+        {
+          "name": "Salud",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{pedidos}}/health"
+          }
+        },
+        {
+          "name": "Readiness (inventario disponible)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{pedidos}}/health/ready"
+          }
+        },
+        {
+          "name": "Listar pedidos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{pedidos}}/pedidos"
+          }
+        },
+        {
+          "name": "Crear pedido (reserva por gRPC)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"cantidad\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{pedidos}}/pedidos"
+          }
+        },
+        {
+          "name": "Reporte bloqueante",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidos}}/reporte/bloqueante?n={{n}}",
+              "host": ["{{pedidos}}"],
+              "path": ["reporte", "bloqueante"],
+              "query": [{ "key": "n", "value": "{{n}}" }]
+            }
+          }
+        },
+        {
+          "name": "Reporte worker",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidos}}/reporte/worker?n={{n}}",
+              "host": ["{{pedidos}}"],
+              "path": ["reporte", "worker"],
+              "query": [{ "key": "n", "value": "{{n}}" }]
+            }
+          }
+        },
+        {
+          "name": "Reporte pool",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidos}}/reporte/pool?n={{n}}",
+              "host": ["{{pedidos}}"],
+              "path": ["reporte", "pool"],
+              "query": [{ "key": "n", "value": "{{n}}" }]
+            }
+          }
+        },
+        {
+          "name": "Métricas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{pedidos}}/metricas"
+          }
+        }
+      ]
+    },
+    {
+      "name": "inventario",
+      "description": "Servicio de inventario (puerto 3001, HTTP + gRPC 50051)",
+      "item": [
+        {
+          "name": "Salud",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventario}}/health"
+          }
+        },
+        {
+          "name": "Listar stock",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventario}}/stock"
+          }
+        },
+        {
+          "name": "Stock por SKU",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{inventario}}/stock/{{sku}}"
+          }
+        },
+        {
+          "name": "Reservar unidades",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{inventario}}/stock/{{sku}}/reservar"
+          }
+        }
+      ]
+    }
+  ]
+}
