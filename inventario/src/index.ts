@@ -1,4 +1,6 @@
 import express, { Request, Response } from 'express';
+import { iniciarGrpc, caos } from './grpc'; // Se importa el servidor GRPC desde el archivo grpc.ts
+
 
 const PORT = Number(process.env.PORT ?? 3001);
 const RETARDO_MS = Number(process.env.RETARDO_MS ?? 1000);
@@ -6,7 +8,8 @@ const stock = new Map<string, number>([
   ['Laptop-14', 10],
   ['MOUSE-USB', 40],
   ['Teclado-16', 12],
-  ['Monitor-17', 5]
+  ['Monitor-17', 5],
+  ["SANTOS-USB", 25]
 ]);
 
 const esperar = (ms: number) => new Promise <void>((r) => setTimeout(r, ms));
@@ -18,6 +21,16 @@ app.use(express.json());
 
 app.get("/health", (_req: Request, res: Response) =>{
   res.status(200).json({ status: "OK" , servicio: "inventario" });
+});
+
+app.post ("/caos", (req: Request, res: Response) => {
+  const lentas = Number(req.query.lentas ?? 1);
+  if (!Number.isSafeInteger(lentas) || lentas < 0) {
+    res.status(400).json({ error: "lentas debe ser un entero mayor o igual a 0" });
+    return;
+  }
+  caos.lentas = lentas;
+  res.json ({lentas : caos.lentas});
 });
 
 //Obetener Todos los Productos
@@ -102,3 +115,5 @@ app.post("/stock/:sku/reservar", async (
 app.listen(PORT, () => {
   console.log(`Servicio de inventario escuchando en el puerto ${PORT}` + `retraso: ${RETARDO_MS} ms`);
 });
+
+iniciarGrpc(stock, RETARDO_MS);

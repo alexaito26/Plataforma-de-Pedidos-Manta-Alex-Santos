@@ -1,3 +1,4 @@
+
 # Dependencias
 node_modules/
 **/node_modules/
@@ -11,9 +12,6 @@ dist/
 .env.*
 !.env.example
 
-# Logs
+# Archivos temporales
 *.log
-
-# Archivos del sistema
 .DS_Store
-Thumbs.db
