@@ -1,0 +1,112 @@
+﻿[
+    {
+        "paso":  "4.1",
+        "metodo":  "POST",
+        "url":  "http://localhost:3000/pedidos",
+        "idempotencyKey":  "santos-001",
+        "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":5}\r\n",
+        "status":  504,
+        "timeSeconds":  6.383156,
+        "headers":  "HTTP/1.1 504 Gateway Timeout\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 155\r\nETag: W/\"9b-wQ+YNvQ5YGbcekmVT6vpmoXKiHw\"\r\nDate: Wed, 09 Dec 2026 14:10:55 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+        "responseBody":  "{\"error\":\"DEADLINE_EXCEEDED\",\"motivo\":\"Deadline exceeded after 2.000s,LB pick: 0.001s,remote_addr=172.18.0.2:50051\",\"clave\":\"santos-001\",\"duracionMs\":6369}"
+    },
+    {
+        "paso":  "4.2",
+        "metodo":  "POST",
+        "url":  "http://localhost:3000/pedidos",
+        "idempotencyKey":  "santos-001",
+        "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":7}\r\n",
+        "status":  422,
+        "timeSeconds":  1.009183,
+        "headers":  "HTTP/1.1 422 Unprocessable Entity\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 119\r\nETag: W/\"77-/fJLsHz2ywa42Gop5SbRk40ebYw\"\r\nDate: Wed, 09 Dec 2026 14:10:56 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+        "responseBody":  "{\"error\":\"ALREADY_EXISTS\",\"motivo\":\"La clave ya se uso con otro SKU o cantidad\",\"clave\":\"santos-001\",\"duracionMs\":1004}"
+    },
+    {
+        "paso":  "4.3",
+        "metodo":  "POST",
+        "url":  "http://localhost:3000/pedidos",
+        "idempotencyKey":  "santos-001",
+        "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":5}\r\n",
+        "status":  201,
+        "timeSeconds":  1.011238,
+        "headers":  "HTTP/1.1 201 Created\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 136\r\nETag: W/\"88-pQpDqENLZqLtzNoibUmzqDzt588\"\r\nDate: Wed, 09 Dec 2026 14:10:57 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+        "responseBody":  "{\"id\":\"245da353-f344-4c00-b1b9-837bdf1d4cd2\",\"clave\":\"santos-001\",\"sku\":\"SANTOS-USB\",\"cantidad\":5,\"creadoEn\":\"2026-12-09T14:10:57.806Z\"}"
+    },
+    {
+        "paso":  "4.4",
+        "metodo":  "POST",
+        "url":  "http://localhost:3000/pedidos",
+        "idempotencyKey":  "santos-001",
+        "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":5}\r\n",
+        "status":  201,
+        "timeSeconds":  0.004467,
+        "headers":  "HTTP/1.1 201 Created\r\nX-Powered-By: Express\r\nIdempotent-Replayed: true\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 136\r\nETag: W/\"88-pQpDqENLZqLtzNoibUmzqDzt588\"\r\nDate: Wed, 09 Dec 2026 14:10:57 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+        "responseBody":  "{\"id\":\"245da353-f344-4c00-b1b9-837bdf1d4cd2\",\"clave\":\"santos-001\",\"sku\":\"SANTOS-USB\",\"cantidad\":5,\"creadoEn\":\"2026-12-09T14:10:57.806Z\"}"
+    },
+    {
+        "paso":  "4.5",
+        "metodo":  "POST",
+        "url":  "http://localhost:3000/pedidos",
+        "idempotencyKey":  "santos-001",
+        "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":7}\r\n",
+        "status":  422,
+        "timeSeconds":  0.003899,
+        "headers":  "HTTP/1.1 422 Unprocessable Entity\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 104\r\nETag: W/\"68-TuCnbHKNjHnkPBgoyIOA73Dkwt8\"\r\nDate: Wed, 09 Dec 2026 14:10:57 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+        "responseBody":  "{\"error\":\"CLAVE_REUTILIZADA\",\"motivo\":\"La clave ya se uso con otro SKU o cantidad\",\"clave\":\"santos-001\"}"
+    },
+    {
+        "paso":  "4.6-a",
+        "metodo":  "POST",
+        "url":  "http://localhost:3000/pedidos",
+        "idempotencyKey":  "santos-002",
+        "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":1}\r\n",
+        "status":  201,
+        "timeSeconds":  3.148807,
+        "headers":  "HTTP/1.1 201 Created\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 136\r\nETag: W/\"88-Ys+aRN8O7YpAIc0auhMWxKKlgIk\"\r\nDate: Wed, 09 Dec 2026 14:11:01 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+        "responseBody":  "{\"id\":\"2b9f3f09-735b-421c-bb6e-f2ac7c50a239\",\"clave\":\"santos-002\",\"sku\":\"SANTOS-USB\",\"cantidad\":1,\"creadoEn\":\"2026-12-09T14:11:01.392Z\"}"
+    },
+    {
+        "paso":  "4.6-b",
+        "metodo":  "POST",
+        "url":  "http://localhost:3000/pedidos",
+        "idempotencyKey":  "santos-002",
+        "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":1}\r\n",
+        "status":  409,
+        "timeSeconds":  0.005154,
+        "headers":  "HTTP/1.1 409 Conflict\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 97\r\nETag: W/\"61-K4jIngPU9wkhbDRw10bm09IhnMQ\"\r\nDate: Wed, 09 Dec 2026 14:10:58 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+        "responseBody":  "{\"error\":\"EN_PROCESO\",\"motivo\":\"Ya hay un pedido con esta clave en proceso\",\"clave\":\"santos-002\"}"
+    },
+    {
+        "paso":  "5.0-normal",
+        "metodo":  "POST",
+        "url":  "http://localhost:3000/pedidos",
+        "idempotencyKey":  "santos-normal",
+        "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":1}\r\n",
+        "status":  201,
+        "timeSeconds":  1.01038,
+        "headers":  "HTTP/1.1 201 Created\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 139\r\nETag: W/\"8b-kyyUiKnCIiOnmEUlbhXGknceZIU\"\r\nDate: Wed, 09 Dec 2026 14:11:05 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+        "responseBody":  "{\"id\":\"eabbd89d-4160-4b8d-b9b4-3c42aea217fe\",\"clave\":\"santos-normal\",\"sku\":\"SANTOS-USB\",\"cantidad\":1,\"creadoEn\":\"2026-12-09T14:11:05.080Z\"}"
+    },
+    {
+        "paso":  "5.1-pausa",
+        "metodo":  "POST",
+        "url":  "http://localhost:3000/pedidos",
+        "idempotencyKey":  "santos-003",
+        "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":2}\r\n",
+        "status":  201,
+        "timeSeconds":  6.022454,
+        "headers":  "HTTP/1.1 201 Created\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 136\r\nETag: W/\"88-Ga/tGZfla7DtRLMxm/8mOIY5KrY\"\r\nDate: Wed, 09 Dec 2026 14:11:11 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+        "responseBody":  "{\"id\":\"bf363709-31f6-42f2-b3b9-a1414ee2c8ee\",\"clave\":\"santos-003\",\"sku\":\"SANTOS-USB\",\"cantidad\":2,\"creadoEn\":\"2026-12-09T14:11:11.776Z\"}"
+    },
+    {
+        "paso":  "5.2-replay",
+        "metodo":  "POST",
+        "url":  "http://localhost:3000/pedidos",
+        "idempotencyKey":  "santos-003",
+        "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":2}\r\n",
+        "status":  201,
+        "timeSeconds":  0.004167,
+        "headers":  "HTTP/1.1 201 Created\r\nX-Powered-By: Express\r\nIdempotent-Replayed: true\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 136\r\nETag: W/\"88-Ga/tGZfla7DtRLMxm/8mOIY5KrY\"\r\nDate: Wed, 09 Dec 2026 14:11:11 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+        "responseBody":  "{\"id\":\"bf363709-31f6-42f2-b3b9-a1414ee2c8ee\",\"clave\":\"santos-003\",\"sku\":\"SANTOS-USB\",\"cantidad\":2,\"creadoEn\":\"2026-12-09T14:11:11.776Z\"}"
+    }
+]

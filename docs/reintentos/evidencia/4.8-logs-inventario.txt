@@ -1,0 +1,12 @@
+﻿inventario-1  | 2026-12-09T14:10:34.037971185Z Servicio de inventario escuchando en el puerto 3001retraso: 1000 ms
+inventario-1  | 2026-12-09T14:10:34.048246217Z gRPC de Inventario escuchando en el puerto 50051
+inventario-1  | 2026-12-09T14:10:49.309441148Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:10:51.416973611Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:10:52.311297732Z reservadas 5 de SANTOS-USB; quedan 20; clave: santos-001
+inventario-1  | 2026-12-09T14:10:53.655063195Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:10:54.415866884Z clave repetida santos-001: se devuelve la reserva original
+inventario-1  | 2026-12-09T14:10:56.655790250Z clave repetida santos-001: se devuelve la reserva original
+inventario-1  | 2026-12-09T14:10:57.802237730Z clave repetida santos-001: se devuelve la reserva original
+inventario-1  | 2026-12-09T14:10:58.250208319Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:11:01.251694438Z reservadas 1 de SANTOS-USB; quedan 19; clave: santos-002
+inventario-1  | 2026-12-09T14:11:01.391153318Z clave repetida santos-002: se devuelve la reserva original

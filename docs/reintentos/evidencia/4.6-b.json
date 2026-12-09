@@ -1,0 +1,11 @@
+﻿{
+    "paso":  "4.6-b",
+    "metodo":  "POST",
+    "url":  "http://localhost:3000/pedidos",
+    "idempotencyKey":  "santos-002",
+    "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":1}\r\n",
+    "status":  409,
+    "timeSeconds":  0.005154,
+    "headers":  "HTTP/1.1 409 Conflict\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 97\r\nETag: W/\"61-K4jIngPU9wkhbDRw10bm09IhnMQ\"\r\nDate: Wed, 09 Dec 2026 14:10:58 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+    "responseBody":  "{\"error\":\"EN_PROCESO\",\"motivo\":\"Ya hay un pedido con esta clave en proceso\",\"clave\":\"santos-002\"}"
+}
