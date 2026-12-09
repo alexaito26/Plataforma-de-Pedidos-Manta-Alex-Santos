@@ -1,0 +1,11 @@
+﻿{
+    "paso":  "4.1",
+    "metodo":  "POST",
+    "url":  "http://localhost:3000/pedidos",
+    "idempotencyKey":  "santos-001",
+    "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":5}\r\n",
+    "status":  504,
+    "timeSeconds":  6.383156,
+    "headers":  "HTTP/1.1 504 Gateway Timeout\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 155\r\nETag: W/\"9b-wQ+YNvQ5YGbcekmVT6vpmoXKiHw\"\r\nDate: Wed, 09 Dec 2026 14:10:55 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+    "responseBody":  "{\"error\":\"DEADLINE_EXCEEDED\",\"motivo\":\"Deadline exceeded after 2.000s,LB pick: 0.001s,remote_addr=172.18.0.2:50051\",\"clave\":\"santos-001\",\"duracionMs\":6369}"
+}

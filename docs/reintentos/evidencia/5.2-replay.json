@@ -1,0 +1,11 @@
+﻿{
+    "paso":  "5.2-replay",
+    "metodo":  "POST",
+    "url":  "http://localhost:3000/pedidos",
+    "idempotencyKey":  "santos-003",
+    "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":2}\r\n",
+    "status":  201,
+    "timeSeconds":  0.004167,
+    "headers":  "HTTP/1.1 201 Created\r\nX-Powered-By: Express\r\nIdempotent-Replayed: true\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 136\r\nETag: W/\"88-Ga/tGZfla7DtRLMxm/8mOIY5KrY\"\r\nDate: Wed, 09 Dec 2026 14:11:11 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+    "responseBody":  "{\"id\":\"bf363709-31f6-42f2-b3b9-a1414ee2c8ee\",\"clave\":\"santos-003\",\"sku\":\"SANTOS-USB\",\"cantidad\":2,\"creadoEn\":\"2026-12-09T14:11:11.776Z\"}"
+}

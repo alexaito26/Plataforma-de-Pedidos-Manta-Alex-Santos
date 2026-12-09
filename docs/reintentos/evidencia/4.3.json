@@ -1,0 +1,11 @@
+﻿{
+    "paso":  "4.3",
+    "metodo":  "POST",
+    "url":  "http://localhost:3000/pedidos",
+    "idempotencyKey":  "santos-001",
+    "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":5}\r\n",
+    "status":  201,
+    "timeSeconds":  1.011238,
+    "headers":  "HTTP/1.1 201 Created\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 136\r\nETag: W/\"88-pQpDqENLZqLtzNoibUmzqDzt588\"\r\nDate: Wed, 09 Dec 2026 14:10:57 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+    "responseBody":  "{\"id\":\"245da353-f344-4c00-b1b9-837bdf1d4cd2\",\"clave\":\"santos-001\",\"sku\":\"SANTOS-USB\",\"cantidad\":5,\"creadoEn\":\"2026-12-09T14:10:57.806Z\"}"
+}

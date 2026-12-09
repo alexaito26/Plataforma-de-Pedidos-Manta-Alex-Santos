@@ -83,16 +83,17 @@ export function iniciarGrpc(
         //validamos si la clave ya ha sido registrada
         //const { sku, cantidad } = call.request;
         const {sku, cantidad, clave} = call.request;
-        const previa = reservasHechas.get(clave);
+        const claveValida = typeof clave === "string" ? clave.trim() : "";
+        const previa = claveValida ? reservasHechas.get(claveValida) : undefined;
         if (previa){
             if (previa.sku !== sku || previa.reservado !== cantidad) {
                 callback({
-                    code: grpc.status.INVALID_ARGUMENT,
-                    details: "La clave ya se usó con otro SKU o cantidad"
+                    code: grpc.status.ALREADY_EXISTS,
+                    details: "La clave ya se uso con otro SKU o cantidad"
                 });
                 return;
             }
-            console.log("clave repetida " + clave + ": se devulve la reserva original");
+            console.log("clave repetida " + claveValida + ": se devuelve la reserva original");
             callback(null, previa);
             return;
         }
@@ -128,8 +129,8 @@ export function iniciarGrpc(
 
         stock.set(sku, restante);
         const reserva = {sku, reservado: cantidad, restante: disponible - cantidad};
-        if (clave) reservasHechas.set(clave, reserva);
-        console.log("reservadas" + cantidad + " de " + sku + " quedan " + reserva.restante + "clave: " + clave);
+        if (claveValida) reservasHechas.set(claveValida, reserva);
+        console.log(`reservadas ${cantidad} de ${sku}; quedan ${reserva.restante}; clave: ${claveValida}`);
         callback(null, reserva);
 
         /*

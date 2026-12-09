@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Evidencia Reintentos e Idempotencia</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1f2937; font-size: 11px; line-height: 1.45; margin: 0; }
+  h1 { font-size: 26px; margin: 0 0 4px; color: #0f172a; }
+  h2 { font-size: 17px; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #e5e7eb; color: #0f172a; }
+  h3 { font-size: 13px; margin: 0 0 3px; }
+  h4 { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #6b7280; margin: 8px 0 4px; }
+  p { margin: 4px 0; }
+  .cover { padding: 26px 28px; border-radius: 14px; background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #e5e7eb; margin-bottom: 14px; }
+  .cover h1 { color: #fff; }
+  .cover a { color: #93c5fd; word-break: break-all; }
+  .cover .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; margin-top: 14px; font-size: 11px; }
+  .cover .meta b { color: #fff; }
+  .muted { color: #6b7280; font-weight: normal; }
+  .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; margin: 10px 0; page-break-inside: avoid; background: #fff; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .reqline { font-family: Consolas, monospace; font-size: 10px; color: #374151; margin-top: 3px; }
+  .method { background: #dbeafe; color: #1d4ed8; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+  .badge { font-weight: 800; font-size: 13px; padding: 4px 9px; border-radius: 6px; color: #fff; }
+  .badge.ok { background: #15803d; }
+  .badge.conflict { background: #b45309; }
+  .badge.unprocessable { background: #b91c1c; }
+  .badge.error { background: #7f1d1d; }
+  .badge.other { background: #475569; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 9px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 7px; margin: 0 0 5px; }
+  pre.res { background: #f1f5f9; }
+  pre.body { background: #ecfdf5; border-color: #a7f3d0; }
+  .replay { display: inline-block; background: #dcfce7; color: #166534; border: 1px solid #86efac; font-weight: 700; padding: 3px 7px; border-radius: 5px; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; }
+  th, td { border: 1px solid #d1d5db; padding: 5px 7px; text-align: left; }
+  th { background: #f3f4f6; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .logs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .logs pre { background: #0f172a; color: #d1fae5; border-color: #334155; font-size: 8.4px; max-height: 260px; overflow: hidden; }
+  .note { background: #eff6ff; border-left: 4px solid #3b82f6; padding: 7px 10px; border-radius: 4px; margin: 8px 0; }
+  .ok-text { color: #15803d; font-weight: 700; }
+  .pagebreak { page-break-before: always; }
+  ul { margin: 4px 0 6px 18px; padding: 0; }
+  li { margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Reintentos e idempotencia en la Plataforma de Pedidos</h1>
+  <p>Evidencia de ejecución con servicios en Docker y pruebas de fallos provocados.</p>
+  <div class="meta">
+    <div><b>Estudiante:</b> Alex Sebastián Santos Cornejo</div>
+    <div><b>Fecha:</b> 09/12/2026</div>
+    <div><b>Repositorio:</b> <a href="https://github.com/alexaito26/Plataforma-de-Pedidos-Manta-Alex-Santos">github.com/alexaito26/Plataforma-de-Pedidos-Manta-Alex-Santos</a></div>
+    <div><b>Rama:</b> reintentos</div>
+  </div>
+</div>
+
+<h2>Resumen de la solución</h2>
+<ul>
+  <li><b>Pedidos</b> lee el encabezado <code>Idempotency-Key</code>; si no viene o está vacío, genera una clave con <code>randomUUID()</code>.</li>
+  <li>La clave se envía a <b>Inventario</b> en <code>Reservar</code> y se guarda junto con cada pedido creado.</li>
+  <li>Misma clave con el mismo SKU y cantidad: <b>201</b> con el mismo pedido y <code>Idempotent-Replayed: true</code>, sin llamar a Inventario.</li>
+  <li>Misma clave con otros datos: <b>422</b>. Inventario responde <code>ALREADY_EXISTS</code> y Pedidos lo traduce a 422.</li>
+  <li>Doble clic con la clave aún en proceso: <b>409</b> sin llamar a Inventario.</li>
+  <li>Producto de prueba: <b>SANTOS-USB</b> con 25 unidades iniciales. Claves: <code>santos-001</code>, <code>santos-002</code>, <code>santos-003</code>.</li>
+</ul>
+
+<h2>4. Pruebas de idempotencia y fallos provocados</h2>
+<div class="note">Las tarjetas muestran la petición enviada y la respuesta real obtenida. La colección de Postman incluida en <code>postman/Plataforma-Pedidos.postman_collection.json</code> reproduce esta secuencia.</div>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>4.1 <span class="muted">lentas=3 · pedido de 5 · clave santos-001</span></h3>
+        <div class="reqline"><span class="method">POST</span> http://localhost:3000/pedidos</div>
+      </div>
+      <span class="badge error">504</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <h4>Petición</h4>
+        <pre class="req">Idempotency-Key: santos-001
+Content-Type: application/json
+
+{
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 5
+}</pre>
+      </div>
+      <div>
+        <h4>Respuesta <span class="muted">6.383 s</span></h4>
+        <pre class="res">HTTP/1.1 504 Gateway Timeout
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 155
+ETag: W/&quot;9b-wQ+YNvQ5YGbcekmVT6vpmoXKiHw&quot;
+Date: Wed, 09 Dec 2026 14:10:55 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5</pre>
+        <pre class="body">{
+  &quot;error&quot;: &quot;DEADLINE_EXCEEDED&quot;,
+  &quot;motivo&quot;: &quot;Deadline exceeded after 2.000s,LB pick: 0.001s,remote_addr=172.18.0.2:50051&quot;,
+  &quot;clave&quot;: &quot;santos-001&quot;,
+  &quot;duracionMs&quot;: 6369
+}</pre>
+        
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>4.2 <span class="muted">sin caos · misma clave · cantidad 7</span></h3>
+        <div class="reqline"><span class="method">POST</span> http://localhost:3000/pedidos</div>
+      </div>
+      <span class="badge unprocessable">422</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <h4>Petición</h4>
+        <pre class="req">Idempotency-Key: santos-001
+Content-Type: application/json
+
+{
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 7
+}</pre>
+      </div>
+      <div>
+        <h4>Respuesta <span class="muted">1.009 s</span></h4>
+        <pre class="res">HTTP/1.1 422 Unprocessable Entity
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 119
+ETag: W/&quot;77-/fJLsHz2ywa42Gop5SbRk40ebYw&quot;
+Date: Wed, 09 Dec 2026 14:10:56 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5</pre>
+        <pre class="body">{
+  &quot;error&quot;: &quot;ALREADY_EXISTS&quot;,
+  &quot;motivo&quot;: &quot;La clave ya se uso con otro SKU o cantidad&quot;,
+  &quot;clave&quot;: &quot;santos-001&quot;,
+  &quot;duracionMs&quot;: 1004
+}</pre>
+        
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>4.3 <span class="muted">misma clave · cantidad original 5</span></h3>
+        <div class="reqline"><span class="method">POST</span> http://localhost:3000/pedidos</div>
+      </div>
+      <span class="badge ok">201</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <h4>Petición</h4>
+        <pre class="req">Idempotency-Key: santos-001
+Content-Type: application/json
+
+{
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 5
+}</pre>
+      </div>
+      <div>
+        <h4>Respuesta <span class="muted">1.011 s</span></h4>
+        <pre class="res">HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 136
+ETag: W/&quot;88-pQpDqENLZqLtzNoibUmzqDzt588&quot;
+Date: Wed, 09 Dec 2026 14:10:57 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5</pre>
+        <pre class="body">{
+  &quot;id&quot;: &quot;245da353-f344-4c00-b1b9-837bdf1d4cd2&quot;,
+  &quot;clave&quot;: &quot;santos-001&quot;,
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 5,
+  &quot;creadoEn&quot;: &quot;2026-12-09T14:10:57.806Z&quot;
+}</pre>
+        
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>4.4 <span class="muted">repetición exacta de 4.3</span></h3>
+        <div class="reqline"><span class="method">POST</span> http://localhost:3000/pedidos</div>
+      </div>
+      <span class="badge ok">201</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <h4>Petición</h4>
+        <pre class="req">Idempotency-Key: santos-001
+Content-Type: application/json
+
+{
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 5
+}</pre>
+      </div>
+      <div>
+        <h4>Respuesta <span class="muted">0.004 s</span></h4>
+        <pre class="res">HTTP/1.1 201 Created
+X-Powered-By: Express
+Idempotent-Replayed: true
+Content-Type: application/json; charset=utf-8
+Content-Length: 136
+ETag: W/&quot;88-pQpDqENLZqLtzNoibUmzqDzt588&quot;
+Date: Wed, 09 Dec 2026 14:10:57 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5</pre>
+        <pre class="body">{
+  &quot;id&quot;: &quot;245da353-f344-4c00-b1b9-837bdf1d4cd2&quot;,
+  &quot;clave&quot;: &quot;santos-001&quot;,
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 5,
+  &quot;creadoEn&quot;: &quot;2026-12-09T14:10:57.806Z&quot;
+}</pre>
+        <div class="replay">Idempotent-Replayed: true</div>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>4.5 <span class="muted">misma clave · cantidad 7 (lo decide Pedidos)</span></h3>
+        <div class="reqline"><span class="method">POST</span> http://localhost:3000/pedidos</div>
+      </div>
+      <span class="badge unprocessable">422</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <h4>Petición</h4>
+        <pre class="req">Idempotency-Key: santos-001
+Content-Type: application/json
+
+{
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 7
+}</pre>
+      </div>
+      <div>
+        <h4>Respuesta <span class="muted">0.004 s</span></h4>
+        <pre class="res">HTTP/1.1 422 Unprocessable Entity
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 104
+ETag: W/&quot;68-TuCnbHKNjHnkPBgoyIOA73Dkwt8&quot;
+Date: Wed, 09 Dec 2026 14:10:57 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5</pre>
+        <pre class="body">{
+  &quot;error&quot;: &quot;CLAVE_REUTILIZADA&quot;,
+  &quot;motivo&quot;: &quot;La clave ya se uso con otro SKU o cantidad&quot;,
+  &quot;clave&quot;: &quot;santos-001&quot;
+}</pre>
+        
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>4.6-a <span class="muted">lentas=1 · primer envío simultáneo · clave santos-002</span></h3>
+        <div class="reqline"><span class="method">POST</span> http://localhost:3000/pedidos</div>
+      </div>
+      <span class="badge ok">201</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <h4>Petición</h4>
+        <pre class="req">Idempotency-Key: santos-002
+Content-Type: application/json
+
+{
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 1
+}</pre>
+      </div>
+      <div>
+        <h4>Respuesta <span class="muted">3.149 s</span></h4>
+        <pre class="res">HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 136
+ETag: W/&quot;88-Ys+aRN8O7YpAIc0auhMWxKKlgIk&quot;
+Date: Wed, 09 Dec 2026 14:11:01 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5</pre>
+        <pre class="body">{
+  &quot;id&quot;: &quot;2b9f3f09-735b-421c-bb6e-f2ac7c50a239&quot;,
+  &quot;clave&quot;: &quot;santos-002&quot;,
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 1,
+  &quot;creadoEn&quot;: &quot;2026-12-09T14:11:01.392Z&quot;
+}</pre>
+        
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>4.6-b <span class="muted">lentas=1 · segundo envío simultáneo · clave santos-002</span></h3>
+        <div class="reqline"><span class="method">POST</span> http://localhost:3000/pedidos</div>
+      </div>
+      <span class="badge conflict">409</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <h4>Petición</h4>
+        <pre class="req">Idempotency-Key: santos-002
+Content-Type: application/json
+
+{
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 1
+}</pre>
+      </div>
+      <div>
+        <h4>Respuesta <span class="muted">0.005 s</span></h4>
+        <pre class="res">HTTP/1.1 409 Conflict
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 97
+ETag: W/&quot;61-K4jIngPU9wkhbDRw10bm09IhnMQ&quot;
+Date: Wed, 09 Dec 2026 14:10:58 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5</pre>
+        <pre class="body">{
+  &quot;error&quot;: &quot;EN_PROCESO&quot;,
+  &quot;motivo&quot;: &quot;Ya hay un pedido con esta clave en proceso&quot;,
+  &quot;clave&quot;: &quot;santos-002&quot;
+}</pre>
+        
+      </div>
+    </div>
+  </section>
+
+<h2>4.7. Hoja de cuadre</h2>
+<table>
+  <tr><th>Concepto</th><th>Valor</th></tr>
+  <tr><td>Stock inicial de SANTOS-USB</td><td class="num">25</td></tr>
+  <tr><td>Stock actual de SANTOS-USB</td><td class="num">19</td></tr>
+  <tr><td>Unidades en pedidos de SANTOS-USB</td><td class="num">6</td></tr>
+  <tr><td>Unidades fantasma (reservadas sin pedido)</td><td class="num">0</td></tr>
+</table>
+<p>Pedidos registrados: <code>santos-001</code> (5), <code>santos-002</code> (1).</p>
+
+<h2>4.8. Terminales de la secuencia</h2>
+<div class="logs">
+  <div><h4>Inventario</h4><pre>inventario-1  | 2026-12-09T14:10:34.037971185Z Servicio de inventario escuchando en el puerto 3001retraso: 1000 ms
+inventario-1  | 2026-12-09T14:10:34.048246217Z gRPC de Inventario escuchando en el puerto 50051
+inventario-1  | 2026-12-09T14:10:49.309441148Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:10:51.416973611Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:10:52.311297732Z reservadas 5 de SANTOS-USB; quedan 20; clave: santos-001
+inventario-1  | 2026-12-09T14:10:53.655063195Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:10:54.415866884Z clave repetida santos-001: se devuelve la reserva original
+inventario-1  | 2026-12-09T14:10:56.655790250Z clave repetida santos-001: se devuelve la reserva original
+inventario-1  | 2026-12-09T14:10:57.802237730Z clave repetida santos-001: se devuelve la reserva original
+inventario-1  | 2026-12-09T14:10:58.250208319Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:11:01.251694438Z reservadas 1 de SANTOS-USB; quedan 19; clave: santos-002
+inventario-1  | 2026-12-09T14:11:01.391153318Z clave repetida santos-002: se devuelve la reserva original
+</pre></div>
+  <div><h4>Pedidos</h4><pre>pedidos-1  | 2026-12-09T14:10:44.745631345Z Servicio de pedidos escuchando en el puerto: 3000 Inventario: http://inventario:3001 Timeout: 2000 ms
+pedidos-1  | 2026-12-09T14:10:51.288571023Z [pedidos] intento 1 de reservar: DEADLINE_EXCEEDED; reintento en 126 ms
+pedidos-1  | 2026-12-09T14:10:53.415539346Z [pedidos] intento 2 de reservar: DEADLINE_EXCEEDED; reintento en 238 ms
+pedidos-1  | 2026-12-09T14:10:55.653728881Z [pedidos] DEADLINE_EXCEEDED Deadline exceeded after 2.000s,LB pick: 0.001s,remote_addr=172.18.0.2:50051
+pedidos-1  | 2026-12-09T14:10:56.755428923Z [pedidos] ALREADY_EXISTS La clave ya se uso con otro SKU o cantidad
+pedidos-1  | 2026-12-09T14:10:57.856096504Z [pedidos] replay clave=santos-001 sku=SANTOS-USB cantidad=5
+pedidos-1  | 2026-12-09T14:10:57.899134000Z [pedidos] CLAVE_REUTILIZADA clave=santos-001
+pedidos-1  | 2026-12-09T14:10:58.648914680Z [pedidos] EN_PROCESO clave=santos-002
+pedidos-1  | 2026-12-09T14:11:00.249930167Z [pedidos] intento 1 de reservar: DEADLINE_EXCEEDED; reintento en 139 ms
+</pre></div>
+</div>
+
+<div class="pagebreak"></div>
+<h2>5. Prueba en contenedores: pausa y recuperación</h2>
+<div class="note">
+  Se envió primero un pedido normal para que Pedidos ya estuviera conectado a Inventario. Luego se ejecutó
+  <code>docker compose pause inventario</code>, se envió un pedido con la clave nueva <code>santos-003</code>,
+  se esperaron 5 segundos y se ejecutó <code>docker compose unpause inventario</code>. Finalmente se reenvió
+  la misma clave. La petición pausada terminó en <b>201</b>; el reenvío respondió
+  <b>201</b> con <code>Idempotent-Replayed: true</code>.
+</div>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>5.0 <span class="muted">pedido normal previo · clave santos-normal</span></h3>
+        <div class="reqline"><span class="method">POST</span> http://localhost:3000/pedidos</div>
+      </div>
+      <span class="badge ok">201</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <h4>Petición</h4>
+        <pre class="req">Idempotency-Key: santos-normal
+Content-Type: application/json
+
+{
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 1
+}</pre>
+      </div>
+      <div>
+        <h4>Respuesta <span class="muted">1.010 s</span></h4>
+        <pre class="res">HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 139
+ETag: W/&quot;8b-kyyUiKnCIiOnmEUlbhXGknceZIU&quot;
+Date: Wed, 09 Dec 2026 14:11:05 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5</pre>
+        <pre class="body">{
+  &quot;id&quot;: &quot;eabbd89d-4160-4b8d-b9b4-3c42aea217fe&quot;,
+  &quot;clave&quot;: &quot;santos-normal&quot;,
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 1,
+  &quot;creadoEn&quot;: &quot;2026-12-09T14:11:05.080Z&quot;
+}</pre>
+        
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>5.1 <span class="muted">Inventario pausado durante 5 s · clave santos-003</span></h3>
+        <div class="reqline"><span class="method">POST</span> http://localhost:3000/pedidos</div>
+      </div>
+      <span class="badge ok">201</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <h4>Petición</h4>
+        <pre class="req">Idempotency-Key: santos-003
+Content-Type: application/json
+
+{
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 2
+}</pre>
+      </div>
+      <div>
+        <h4>Respuesta <span class="muted">6.022 s</span></h4>
+        <pre class="res">HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 136
+ETag: W/&quot;88-Ga/tGZfla7DtRLMxm/8mOIY5KrY&quot;
+Date: Wed, 09 Dec 2026 14:11:11 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5</pre>
+        <pre class="body">{
+  &quot;id&quot;: &quot;bf363709-31f6-42f2-b3b9-a1414ee2c8ee&quot;,
+  &quot;clave&quot;: &quot;santos-003&quot;,
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 2,
+  &quot;creadoEn&quot;: &quot;2026-12-09T14:11:11.776Z&quot;
+}</pre>
+        
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>5.2 <span class="muted">reenvío con la misma clave santos-003</span></h3>
+        <div class="reqline"><span class="method">POST</span> http://localhost:3000/pedidos</div>
+      </div>
+      <span class="badge ok">201</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <h4>Petición</h4>
+        <pre class="req">Idempotency-Key: santos-003
+Content-Type: application/json
+
+{
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 2
+}</pre>
+      </div>
+      <div>
+        <h4>Respuesta <span class="muted">0.004 s</span></h4>
+        <pre class="res">HTTP/1.1 201 Created
+X-Powered-By: Express
+Idempotent-Replayed: true
+Content-Type: application/json; charset=utf-8
+Content-Length: 136
+ETag: W/&quot;88-Ga/tGZfla7DtRLMxm/8mOIY5KrY&quot;
+Date: Wed, 09 Dec 2026 14:11:11 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5</pre>
+        <pre class="body">{
+  &quot;id&quot;: &quot;bf363709-31f6-42f2-b3b9-a1414ee2c8ee&quot;,
+  &quot;clave&quot;: &quot;santos-003&quot;,
+  &quot;sku&quot;: &quot;SANTOS-USB&quot;,
+  &quot;cantidad&quot;: 2,
+  &quot;creadoEn&quot;: &quot;2026-12-09T14:11:11.776Z&quot;
+}</pre>
+        <div class="replay">Idempotent-Replayed: true</div>
+      </div>
+    </div>
+  </section>
+
+<h2>5.3. Cuadre final</h2>
+<table>
+  <tr><th>Concepto</th><th>Valor</th></tr>
+  <tr><td>Stock inicial de SANTOS-USB</td><td class="num">25</td></tr>
+  <tr><td>Stock final de SANTOS-USB</td><td class="num">16</td></tr>
+  <tr><td>Unidades en pedidos de SANTOS-USB</td><td class="num">9</td></tr>
+  <tr><td>Unidades fantasma (reservadas sin pedido)</td><td class="num">0</td></tr>
+</table>
+<p>Pedidos registrados: <code>santos-001</code> (5), <code>santos-002</code> (1), <code>santos-normal</code> (1), <code>santos-003</code> (2).</p>
+
+<h2>5.4. Terminales de Inventario y Pedidos</h2>
+<div class="logs">
+  <div><h4>Inventario</h4><pre>inventario-1  | 2026-12-09T14:10:34.037971185Z Servicio de inventario escuchando en el puerto 3001retraso: 1000 ms
+inventario-1  | 2026-12-09T14:10:34.048246217Z gRPC de Inventario escuchando en el puerto 50051
+inventario-1  | 2026-12-09T14:10:49.309441148Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:10:51.416973611Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:10:52.311297732Z reservadas 5 de SANTOS-USB; quedan 20; clave: santos-001
+inventario-1  | 2026-12-09T14:10:53.655063195Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:10:54.415866884Z clave repetida santos-001: se devuelve la reserva original
+inventario-1  | 2026-12-09T14:10:56.655790250Z clave repetida santos-001: se devuelve la reserva original
+inventario-1  | 2026-12-09T14:10:57.802237730Z clave repetida santos-001: se devuelve la reserva original
+inventario-1  | 2026-12-09T14:10:58.250208319Z [Caos] esta reserva tarda 3s
+inventario-1  | 2026-12-09T14:11:01.251694438Z reservadas 1 de SANTOS-USB; quedan 19; clave: santos-002
+inventario-1  | 2026-12-09T14:11:01.391153318Z clave repetida santos-002: se devuelve la reserva original
+inventario-1  | 2026-12-09T14:11:05.078409677Z reservadas 1 de SANTOS-USB; quedan 18; clave: santos-normal
+inventario-1  | 2026-12-09T14:11:11.775823968Z reservadas 2 de SANTOS-USB; quedan 16; clave: santos-003
+inventario-1  | 2026-12-09T14:11:11.775856762Z clave repetida santos-003: se devuelve la reserva original
+inventario-1  | 2026-12-09T14:11:11.775862403Z clave repetida santos-003: se devuelve la reserva original
+</pre></div>
+  <div><h4>Pedidos</h4><pre>pedidos-1  | 2026-12-09T14:10:44.745631345Z Servicio de pedidos escuchando en el puerto: 3000 Inventario: http://inventario:3001 Timeout: 2000 ms
+pedidos-1  | 2026-12-09T14:10:51.288571023Z [pedidos] intento 1 de reservar: DEADLINE_EXCEEDED; reintento en 126 ms
+pedidos-1  | 2026-12-09T14:10:53.415539346Z [pedidos] intento 2 de reservar: DEADLINE_EXCEEDED; reintento en 238 ms
+pedidos-1  | 2026-12-09T14:10:55.653728881Z [pedidos] DEADLINE_EXCEEDED Deadline exceeded after 2.000s,LB pick: 0.001s,remote_addr=172.18.0.2:50051
+pedidos-1  | 2026-12-09T14:10:56.755428923Z [pedidos] ALREADY_EXISTS La clave ya se uso con otro SKU o cantidad
+pedidos-1  | 2026-12-09T14:10:57.856096504Z [pedidos] replay clave=santos-001 sku=SANTOS-USB cantidad=5
+pedidos-1  | 2026-12-09T14:10:57.899134000Z [pedidos] CLAVE_REUTILIZADA clave=santos-001
+pedidos-1  | 2026-12-09T14:10:58.648914680Z [pedidos] EN_PROCESO clave=santos-002
+pedidos-1  | 2026-12-09T14:11:00.249930167Z [pedidos] intento 1 de reservar: DEADLINE_EXCEEDED; reintento en 139 ms
+pedidos-1  | 2026-12-09T14:11:07.762197346Z [pedidos] intento 1 de reservar: DEADLINE_EXCEEDED; reintento en 156 ms
+pedidos-1  | 2026-12-09T14:11:09.919051691Z [pedidos] intento 2 de reservar: DEADLINE_EXCEEDED; reintento en 352 ms
+pedidos-1  | 2026-12-09T14:11:11.833272497Z [pedidos] replay clave=santos-003 sku=SANTOS-USB cantidad=2
+</pre></div>
+</div>
+
+<h2>Cómo reproducir</h2>
+<pre>docker compose up -d --build
+
+# 4.1
+curl -X POST "http://localhost:3001/caos?lentas=3"
+curl -i -X POST "http://localhost:3000/pedidos" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: santos-001" \
+  -d '{"sku":"SANTOS-USB","cantidad":5}'
+
+# 5. Pausa y recuperación
+curl -X POST "http://localhost:3001/caos?lentas=0"
+docker compose pause inventario
+curl -i -X POST "http://localhost:3000/pedidos" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: santos-003" \
+  -d '{"sku":"SANTOS-USB","cantidad":2}' &amp;
+sleep 5
+docker compose unpause inventario</pre>
+
+<p class="muted">Evidencia generada automáticamente a partir de las respuestas HTTP y los logs de Docker Compose. Los datos en memoria se reinician al recrear los contenedores.</p>
+
+</body>
+</html>

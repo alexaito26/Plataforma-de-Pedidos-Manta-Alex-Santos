@@ -1,0 +1,11 @@
+﻿{
+    "paso":  "4.5",
+    "metodo":  "POST",
+    "url":  "http://localhost:3000/pedidos",
+    "idempotencyKey":  "santos-001",
+    "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":7}\r\n",
+    "status":  422,
+    "timeSeconds":  0.003899,
+    "headers":  "HTTP/1.1 422 Unprocessable Entity\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 104\r\nETag: W/\"68-TuCnbHKNjHnkPBgoyIOA73Dkwt8\"\r\nDate: Wed, 09 Dec 2026 14:10:57 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+    "responseBody":  "{\"error\":\"CLAVE_REUTILIZADA\",\"motivo\":\"La clave ya se uso con otro SKU o cantidad\",\"clave\":\"santos-001\"}"
+}

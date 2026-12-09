@@ -1,0 +1,12 @@
+﻿pedidos-1  | 2026-12-09T14:10:44.745631345Z Servicio de pedidos escuchando en el puerto: 3000 Inventario: http://inventario:3001 Timeout: 2000 ms
+pedidos-1  | 2026-12-09T14:10:51.288571023Z [pedidos] intento 1 de reservar: DEADLINE_EXCEEDED; reintento en 126 ms
+pedidos-1  | 2026-12-09T14:10:53.415539346Z [pedidos] intento 2 de reservar: DEADLINE_EXCEEDED; reintento en 238 ms
+pedidos-1  | 2026-12-09T14:10:55.653728881Z [pedidos] DEADLINE_EXCEEDED Deadline exceeded after 2.000s,LB pick: 0.001s,remote_addr=172.18.0.2:50051
+pedidos-1  | 2026-12-09T14:10:56.755428923Z [pedidos] ALREADY_EXISTS La clave ya se uso con otro SKU o cantidad
+pedidos-1  | 2026-12-09T14:10:57.856096504Z [pedidos] replay clave=santos-001 sku=SANTOS-USB cantidad=5
+pedidos-1  | 2026-12-09T14:10:57.899134000Z [pedidos] CLAVE_REUTILIZADA clave=santos-001
+pedidos-1  | 2026-12-09T14:10:58.648914680Z [pedidos] EN_PROCESO clave=santos-002
+pedidos-1  | 2026-12-09T14:11:00.249930167Z [pedidos] intento 1 de reservar: DEADLINE_EXCEEDED; reintento en 139 ms
+pedidos-1  | 2026-12-09T14:11:07.762197346Z [pedidos] intento 1 de reservar: DEADLINE_EXCEEDED; reintento en 156 ms
+pedidos-1  | 2026-12-09T14:11:09.919051691Z [pedidos] intento 2 de reservar: DEADLINE_EXCEEDED; reintento en 352 ms
+pedidos-1  | 2026-12-09T14:11:11.833272497Z [pedidos] replay clave=santos-003 sku=SANTOS-USB cantidad=2

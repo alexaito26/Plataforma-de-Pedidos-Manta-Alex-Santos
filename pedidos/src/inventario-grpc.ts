@@ -38,7 +38,7 @@ export async function llamarConReintentos<T>(metodo: string, peticion: object, i
             if (!REINTENTABLES.includes(err.code) || intento === intentos ) throw e;
             const tope =200 *2 ** (intento - 1);
             const espera =Math.round(tope / 2 + Math.random() * (tope / 2));
-            console.warn("[pedidos] intento " + intento + "de" + metodo + ":" + grpc.status[err.code] + "; reintento en" + espera + "ms");
+            console.warn(`[pedidos] intento ${intento} de ${metodo}: ${grpc.status[err.code]}; reintento en ${espera} ms`);
             await esperar (espera)
         }
     }
@@ -48,6 +48,7 @@ const HTTP_DE: Record<number, number> = {
     [grpc.status.INVALID_ARGUMENT]: 400,
     [grpc.status.NOT_FOUND]: 404,
     [grpc.status.FAILED_PRECONDITION]: 409,
+    [grpc.status.ALREADY_EXISTS]: 422,
     [grpc.status.UNAVAILABLE]: 503,
     [grpc.status.DEADLINE_EXCEEDED]: 504
 };

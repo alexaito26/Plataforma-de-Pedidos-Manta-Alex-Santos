@@ -1,0 +1,23 @@
+﻿{
+    "sku":  "SANTOS-USB",
+    "stockInicial":  25,
+    "stockActual":  19,
+    "pedidos":  [
+                    {
+                        "id":  "245da353-f344-4c00-b1b9-837bdf1d4cd2",
+                        "clave":  "santos-001",
+                        "sku":  "SANTOS-USB",
+                        "cantidad":  5,
+                        "creadoEn":  "2026-12-09T14:10:57.806Z"
+                    },
+                    {
+                        "id":  "2b9f3f09-735b-421c-bb6e-f2ac7c50a239",
+                        "clave":  "santos-002",
+                        "sku":  "SANTOS-USB",
+                        "cantidad":  1,
+                        "creadoEn":  "2026-12-09T14:11:01.392Z"
+                    }
+                ],
+    "unidadesEnPedidos":  6,
+    "unidadesFantasma":  0
+}

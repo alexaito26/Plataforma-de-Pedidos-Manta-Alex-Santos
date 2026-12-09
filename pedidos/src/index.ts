@@ -15,11 +15,16 @@ const REPORTE_N = Number(process.env.REPORTE_N ?? 8_000_000); //Número de primo
 
 interface Pedido{
     id: string;
+    clave: string;
     sku: string;
     cantidad: number;
     creadoEn: string,
 }
 const pedidos : Pedido[] = [];
+
+// Idempotencia: pedidos terminados por clave y claves que se están procesando.
+const pedidosPorClave = new Map<string, Pedido>();
+const clavesEnProceso = new Set<string>();
 
 
 const app = express();
@@ -94,26 +99,61 @@ app.post("/pedidos", async (req: Request, res: Response) => {
         return;
     }
 
+    // La clave viene del cliente. Si no viene o viene vacía, se genera.
+    const clave = (req.get("Idempotency-Key") ?? "").trim() || randomUUID();
+
+    // Misma clave con el mismo pedido ya terminado: responder sin llamar a Inventario.
+    const previo = pedidosPorClave.get(clave);
+    if (previo) {
+        if (previo.sku === sku && previo.cantidad === cantidad) {
+            console.log("[pedidos] replay clave=" + clave + " sku=" + sku + " cantidad=" + cantidad);
+            res.setHeader("Idempotent-Replayed", "true");
+            res.status(201).json(previo);
+            return;
+        }
+
+        console.log("[pedidos] CLAVE_REUTILIZADA clave=" + clave);
+        res.status(422).json({
+            error: "CLAVE_REUTILIZADA",
+            motivo: "La clave ya se uso con otro SKU o cantidad",
+            clave
+        });
+        return;
+    }
+
+    // Doble clic: la misma clave todavía se está procesando.
+    if (clavesEnProceso.has(clave)) {
+        console.log("[pedidos] EN_PROCESO clave=" + clave);
+        res.status(409).json({
+            error: "EN_PROCESO",
+            motivo: "Ya hay un pedido con esta clave en proceso",
+            clave
+        });
+        return;
+    }
+
+    clavesEnProceso.add(clave);
     const inicio = performance.now();
 
     try {
-        // Reservar stock mediante gRPC
-        const id = randomUUID();
+        // Reservar stock mediante gRPC, enviando la clave del cliente.
         await llamarConReintentos<{
             sku: string;
             reservado: number;
             restante: number;
-        }>("reservar", { sku, cantidad, clave: id });
+        }>("reservar", { sku, cantidad, clave });
 
         // Registrar el pedido si la reserva fue exitosa
         const pedido: Pedido = {
-            id,
+            id: randomUUID(),
+            clave,
             sku,
             cantidad,
             creadoEn: new Date().toISOString()
         };
 
         pedidos.push(pedido);
+        pedidosPorClave.set(clave, pedido);
 
         res.status(201).json(pedido);
 
@@ -130,8 +170,11 @@ app.post("/pedidos", async (req: Request, res: Response) => {
 
         res.status(status).json({
             ...cuerpo,
+            clave,
             duracionMs
         });
+    } finally {
+        clavesEnProceso.delete(clave);
     }
 });
 

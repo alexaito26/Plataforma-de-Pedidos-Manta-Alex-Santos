@@ -1,0 +1,11 @@
+﻿{
+    "paso":  "5.0-normal",
+    "metodo":  "POST",
+    "url":  "http://localhost:3000/pedidos",
+    "idempotencyKey":  "santos-normal",
+    "body":  "{\"sku\":\"SANTOS-USB\",\"cantidad\":1}\r\n",
+    "status":  201,
+    "timeSeconds":  1.01038,
+    "headers":  "HTTP/1.1 201 Created\r\nX-Powered-By: Express\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 139\r\nETag: W/\"8b-kyyUiKnCIiOnmEUlbhXGknceZIU\"\r\nDate: Wed, 09 Dec 2026 14:11:05 GMT\r\nConnection: keep-alive\r\nKeep-Alive: timeout=5\r\n\r\n",
+    "responseBody":  "{\"id\":\"eabbd89d-4160-4b8d-b9b4-3c42aea217fe\",\"clave\":\"santos-normal\",\"sku\":\"SANTOS-USB\",\"cantidad\":1,\"creadoEn\":\"2026-12-09T14:11:05.080Z\"}"
+}

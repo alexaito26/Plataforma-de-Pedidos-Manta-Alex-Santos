@@ -1,0 +1,1 @@
+{"error":"DEADLINE_EXCEEDED","motivo":"Deadline exceeded after 2.000s,LB pick: 0.001s,remote_addr=172.18.0.2:50051","clave":"santos-001","duracionMs":6369}
