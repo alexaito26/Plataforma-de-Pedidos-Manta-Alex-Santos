@@ -45,8 +45,9 @@ const pasos4 = [
 
 function tarjetaPaso(titulo, archivo, nota) {
   const p = readJson(archivo);
-  const headers = readText(archivo.replace(".json", "-headers.txt"));
-  const body = readText(archivo.replace(".json", "-body.json"));
+  const headers = p.headers ?? readText(archivo.replace(".json", "-headers.txt"));
+  const body = p.body ?? "";
+  const responseBody = p.responseBody ?? "";
   const replay = /Idempotent-Replayed:\s*true/i.test(headers);
 
   return `
@@ -69,7 +70,7 @@ ${esc(pretty(body))}</pre>
       <div>
         <h4>Respuesta <span class="muted">${p.timeSeconds.toFixed(3)} s</span></h4>
         <pre class="res">${esc(headers.trim())}</pre>
-        <pre class="body">${esc(pretty(p.responseBody))}</pre>
+        <pre class="body">${esc(pretty(responseBody))}</pre>
         ${replay ? '<div class="replay">Idempotent-Replayed: true</div>' : ""}
       </div>
     </div>
